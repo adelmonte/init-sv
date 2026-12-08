@@ -11,7 +11,7 @@ license=('GPL-3.0-or-later')
 makedepends=('cargo')
 options=('!lto')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('60317d6dbfcfcf85887e33b2e1c638eda46599a74833209992fe2eae4d695de1')
+sha256sums=('be2294eb5b22f7cdd819b13e7414c298b2392c503030ef378e02ba5a2ce28c55')
 
 prepare() {
     cd "init-sv-$pkgver"
