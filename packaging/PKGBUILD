@@ -2,7 +2,7 @@
 # Builds a tagged release from GitHub.
 pkgbase=init-sv
 pkgname=(init-sv init-sv-init)
-pkgver=0.1.8
+pkgver=0.1.9
 pkgrel=1
 pkgdesc="A small init, service supervisor and control tool (init, supervisor, svctrl)"
 arch=('x86_64')
