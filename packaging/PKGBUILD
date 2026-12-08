@@ -1,40 +1,31 @@
 # Maintainer: adelmonte
-# Local package for this checkout. Build with: cd packaging && makepkg -s
-# then install with pacman -U: only init-sv until it boots the way
-# you want (makepkg -i would install both).
-#
-# Two packages:
-#   init-sv       init, supervisor and svctrl. Installs beside your
-#                         current init system and doesn't change how the
-#                         machine boots: init goes in /usr/lib/init-sv/
-#                         and you add a boot entry with
-#                         init=/usr/lib/init-sv/init (see README.md).
-#   init-sv-init  makes it the system's init: reboot/poweroff/halt/
-#                         shutdown become svctrl, /usr/bin/init points at it,
-#                         and it stands in for the init-specific packages
-#                         (dinit, elogind-dinit...) that Artix's base wants.
+# Builds a tagged release from GitHub.
 pkgbase=init-sv
 pkgname=(init-sv init-sv-init)
 pkgver=0.1.8
 pkgrel=1
 pkgdesc="A small init, service supervisor and control tool (init, supervisor, svctrl)"
 arch=('x86_64')
+url="https://github.com/adelmonte/init-sv"
 license=('GPL-3.0-or-later')
 makedepends=('cargo')
 options=('!lto')
-source=()
-sha256sums=()
+source=("$pkgbase-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('60317d6dbfcfcf85887e33b2e1c638eda46599a74833209992fe2eae4d695de1')
 
-_src=$(cd "$startdir/.." && pwd)
+prepare() {
+    cd "init-sv-$pkgver"
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
 
 build() {
-    cd "$_src"
-    cargo build --release --locked
+    cd "init-sv-$pkgver"
+    cargo build --release --frozen
 }
 
 check() {
-    cd "$_src"
-    cargo test --release --locked -q
+    cd "init-sv-$pkgver"
+    cargo test --release --frozen -q
 }
 
 package_init-sv() {
@@ -45,11 +36,11 @@ package_init-sv() {
     optdepends=('cryptsetup-scripts: unlocking disks from /etc/crypttab'
                 'lvm2: LVM volumes'
                 'dbus: dbus-ready, readiness for D-Bus daemons')
-    cd "$_src"
-    install -Dm755 target/release/init "$pkgdir/usr/lib/init-sv/init"
+    cd "init-sv-$pkgver"
+    install -Dm755 target/${CARGO_BUILD_TARGET:-.}/release/init "$pkgdir/usr/lib/init-sv/init"
     install -Dm755 contrib/dbus-ready "$pkgdir/usr/lib/init-sv/dbus-ready"
-    install -Dm755 target/release/supervisor "$pkgdir/usr/bin/supervisor"
-    install -Dm755 target/release/svctrl "$pkgdir/usr/bin/svctrl"
+    install -Dm755 target/${CARGO_BUILD_TARGET:-.}/release/supervisor "$pkgdir/usr/bin/supervisor"
+    install -Dm755 target/${CARGO_BUILD_TARGET:-.}/release/svctrl "$pkgdir/usr/bin/svctrl"
     install -dm755 "$pkgdir/etc/supervisor/enabled" "$pkgdir/etc/supervisor/user"
     install -Dm644 examples/system/*.toml -t "$pkgdir/usr/share/init-sv/examples/system/"
     install -Dm644 examples/user/*.toml -t "$pkgdir/usr/share/init-sv/examples/user/"
@@ -70,7 +61,7 @@ package_init-sv-init() {
     conflicts=('dinit' 'dinit-base' 'dinit-rc' 'dbus-dinit' 'elogind-dinit' 'systemd-sysvcompat'
                'init-supervisor-init')
     replaces=('init-supervisor-init')
-    cd "$_src"
+    cd "init-sv-$pkgver"
     install -dm755 "$pkgdir/usr/bin"
     for name in reboot poweroff halt shutdown; do
         ln -s svctrl "$pkgdir/usr/bin/$name"
