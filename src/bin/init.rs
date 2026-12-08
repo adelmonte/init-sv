@@ -783,6 +783,14 @@ fn mount_basics() {
             say(&format!("couldn't mount {at}: {}", std::io::Error::last_os_error()));
         }
     }
+    // Mounts propagate between namespaces, as under systemd: container
+    // runtimes and kubelet rely on it. (The kernel's default is private.)
+    // Mounts made later under / inherit it.
+    let root = CString::new("/").unwrap();
+    let rc = unsafe { libc::mount(std::ptr::null(), root.as_ptr(), std::ptr::null(), libc::MS_REC | libc::MS_SHARED, std::ptr::null()) };
+    if rc != 0 {
+        say(&format!("couldn't make / shared: {}", std::io::Error::last_os_error()));
+    }
 }
 
 fn is_mounted(path: &str) -> bool {
